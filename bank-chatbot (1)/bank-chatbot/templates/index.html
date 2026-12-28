@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>bank chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f0f4f8; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .chat-container { position: relative; width: 420px; background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 620px; }
+        .chat-header { background: #004aad; color: white; padding: 14px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: bold; }
+        .header-btn { background: rgba(255, 255, 255, 0.2); color: white; border: none; padding: 6px 10px; border-radius: 15px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .header-btn:hover { background: rgba(255, 255, 255, 0.35); }
+        
+        /* Helpline popup panel */
+        .helpline-box { display: none; background: #fff9e6; border-bottom: 2px solid #f0c36d; padding: 12px 15px; font-size: 13px; color: #333; line-height: 1.6; }
+        .helpline-box-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: #004aad; margin-bottom: 6px; font-size: 14px; }
+        .helpline-box a { color: #004aad; font-weight: bold; text-decoration: none; }
+        .helpline-box a:hover { text-decoration: underline; }
+        .close-help { background: none; border: none; color: #666; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { padding: 10px 14px; border-radius: 15px; max-width: 80%; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; }
+        .user-msg { background: #004aad; color: white; align-self: flex-end; }
+        .bot-msg { background: #e9eef5; color: #333; align-self: flex-start; }
+        .chat-image { max-width: 100%; border-radius: 10px; margin-bottom: 6px; display: block; }
+        .preview-bar { display: none; background: #eef3fa; padding: 8px 12px; border-top: 1px solid #ddd; align-items: center; justify-content: space-between; font-size: 13px; color: #004aad; }
+        .preview-bar img { height: 40px; border-radius: 6px; margin-right: 8px; }
+        .remove-img { background: #ff4d4d; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-weight: bold; }
+        .input-area { display: flex; align-items: center; border-top: 1px solid #ddd; padding: 10px; gap: 6px; }
+        .upload-btn { background: #e9eef5; color: #004aad; border: none; padding: 10px 12px; border-radius: 20px; cursor: pointer; font-size: 16px; }
+        .upload-btn:hover { background: #dce4f0; }
+        input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 20px; outline: none; font-size: 14px; }
+        .send-btn { background: #004aad; color: white; border: none; padding: 10px 16px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        .send-btn:hover { background: #003580; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <button class="header-btn" onclick="toggleHelpline()">📞 Helpline</button>
+            <span>🏦 bank chatbot</span>
+            <button class="header-btn" onclick="goBack()">← Back</button>
+        </div>
+
+        <!-- Dropdown Helpline Numbers Card -->
+        <div class="helpline-box" id="helpline-box">
+            <div class="helpline-box-header">
+                <span>24/7 Bank Customer Care & Helplines</span>
+                <button class="close-help" onclick="toggleHelpline()">×</button>
+            </div>
+            <div>• <strong>24/7 Customer Support:</strong> <a href="tel:18001234567">1800-123-4567</a> (Toll-Free)</div>
+            <div>• <strong>Block Lost Card / Account:</strong> <a href="tel:18009876543">1800-987-6543</a></div>
+            <div>• <strong>Cyber & UPI Fraud Helpline:</strong> <a href="tel:1930">1930</a></div>
+            <div>• <strong>Email Support:</strong> <a href="mailto:support@mybank.com">support@mybank.com</a></div>
+        </div>
+
+        <div class="chat-box" id="chat-box">
+            <div class="message bot-msg">Hello! I am your bank chatbot. Ask me anything, click 📷 to upload a photo, or tap 📞 Helpline at the top-left for bank contact numbers!</div>
+        </div>
+
+        <!-- Shows selected photo before sending -->
+        <div class="preview-bar" id="preview-bar">
+            <div style="display: flex; align-items: center;">
+                <img id="preview-thumb" src="" alt="Preview">
+                <span id="preview-name">Image selected</span>
+            </div>
+            <button class="remove-img" onclick="clearImage()" title="Remove photo">×</button>
+        </div>
+
+        <div class="input-area">
+            <input type="file" id="image-input" accept="image/*" style="display: none;" onchange="previewImage()">
+            <button class="upload-btn" onclick="document.getElementById('image-input').click()" title="Upload a photo">📷</button>
+            <input type="text" id="user-input" placeholder="Ask a question or upload a photo..." onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button class="send-btn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        function toggleHelpline() {
+            const box = document.getElementById("helpline-box");
+            box.style.display = (box.style.display === "block") ? "none" : "block";
+        }
+
+        async function goBack() {
+            if (window.history.length > 1 && document.referrer !== "") {
+                window.history.back();
+                return;
+            }
+
+            await fetch("/reset", { method: "POST" });
+            clearImage();
+            document.getElementById("helpline-box").style.display = "none";
+            document.getElementById("user-input").value = "";
+            const chatBox = document.getElementById("chat-box");
+            chatBox.innerHTML = '<div class="message bot-msg">Hello! I am your bank chatbot. Ask me anything, click 📷 to upload a photo, or tap 📞 Helpline at the top-left for bank contact numbers!</div>';
+        }
+
+        function previewImage() {
+            const fileInput = document.getElementById("image-input");
+            const previewBar = document.getElementById("preview-bar");
+            const previewThumb = document.getElementById("preview-thumb");
+            const previewName = document.getElementById("preview-name");
+
+            if (fileInput.files && fileInput.files[0]) {
+                const file = fileInput.files[0];
+                previewThumb.src = URL.createObjectURL(file);
+                previewName.textContent = file.name.length > 20 ? file.name.substring(0, 20) + "..." : file.name;
+                previewBar.style.display = "flex";
+            }
+        }
+
+        function clearImage() {
+            const fileInput = document.getElementById("image-input");
+            fileInput.value = "";
+            document.getElementById("preview-bar").style.display = "none";
+        }
+
+        async function sendMessage() {
+            const inputField = document.getElementById("user-input");
+            const fileInput = document.getElementById("image-input");
+            const message = inputField.value.trim();
+            const imageFile = fileInput.files[0];
+
+            if (!message && !imageFile) return;
+
+            const userImageUrl = imageFile ? URL.createObjectURL(imageFile) : null;
+            addMessage(message || "📷 Sent a photo", "user-msg", userImageUrl);
+
+            const formData = new FormData();
+            formData.append("message", message);
+            if (imageFile) {
+                formData.append("image", imageFile);
+            }
+
+            inputField.value = "";
+            clearImage();
+
+            const loadingDiv = addMessage("Analyzing...", "bot-msg");
+
+            const response = await fetch("/chat", {
+                method: "POST",
+                body: formData
+            });
+            const data = await response.json();
+
+            loadingDiv.textContent = data.reply;
+        }
+
+        function addMessage(text, className, imageUrl = null) {
+            const chatBox = document.getElementById("chat-box");
+            const msgDiv = document.createElement("div");
+            msgDiv.className = "message " + className;
+
+            if (imageUrl) {
+                const img = document.createElement("img");
+                img.src = imageUrl;
+                img.className = "chat-image";
+                msgDiv.appendChild(img);
+            }
+
+            const textNode = document.createElement("div");
+            textNode.textContent = text;
+            msgDiv.appendChild(textNode);
+
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return textNode;
+        }
+    </script>
+</body>
+</html>
